@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>晚安陪伴 - 大脑寄存处</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: #0b0f19;
+            color: #f3f4f6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+        }
+
+        /* ================= 视图 1：聊天界面 ================= */
+        #chat-view {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        #top-bar {
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #1f2937;
+            background: #111827;
+        }
+        .badge {
+            background: #1f2937;
+            border: 1px solid #3b82f6;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 12px;
+            color: #93c5fd;
+        }
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .msg {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .msg-assistant {
+            align-self: flex-start;
+            background: #1f2937;
+            color: #e5e7eb;
+            border-top-left-radius: 2px;
+        }
+        .msg-user {
+            align-self: flex-end;
+            background: #1d4ed8;
+            color: #ffffff;
+            border-top-right-radius: 2px;
+        }
+        #input-area {
+            padding: 16px;
+            border-top: 1px solid #1f2937;
+            display: flex;
+            gap: 8px;
+            background: #111827;
+        }
+        #thought-input {
+            flex: 1;
+            background: #0b0f19;
+            border: 1px solid #374151;
+            border-radius: 9999px;
+            padding: 10px 16px;
+            color: #f3f4f6;
+            outline: none;
+            font-size: 14px;
+        }
+        #send-btn {
+            background: #2563eb;
+            border: none;
+            color: #ffffff;
+            padding: 0 20px;
+            border-radius: 9999px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* ================= 视图 2：晚安日程卡片界面 ================= */
+        #sleep-view {
+            width: 100%;
+            height: 100%;
+            display: none; /* 默认隐藏，触发晚安时设为 flex */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: #0b0f19;
+        }
+        .sleep-card {
+            width: 100%;
+            max-width: 380px;
+            background: #111827;
+            border: 2px solid #3b82f6;
+            box-shadow: 0 0 40px rgba(59, 130, 246, 0.25);
+            border-radius: 24px;
+            padding: 28px 24px;
+            text-align: center;
+        }
+        .sleep-card h2 {
+            font-size: 20px;
+            color: #ffffff;
+            margin: 12px 0 6px;
+            font-weight: 500;
+        }
+        .sleep-card p.sub {
+            font-size: 13px;
+            color: #9ca3af;
+            margin-bottom: 20px;
+        }
+        .todo-list-box {
+            background: #030712;
+            border: 1px solid #374151;
+            border-radius: 14px;
+            padding: 14px;
+            max-height: 200px;
+            overflow-y: auto;
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        .todo-row {
+            font-size: 14px;
+            color: #e5e7eb;
+            padding: 8px 0;
+            border-bottom: 1px solid #1f2937;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .todo-row:last-child { border-bottom: none; }
+        .todo-num { color: #60a5fa; font-weight: bold; font-family: monospace; }
+        .goodnight-text {
+            font-size: 13px;
+            color: #60a5fa;
+            letter-spacing: 2px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 聊天主视图 -->
+    <div id="chat-view">
+        <div id="top-bar">
+            <span style="font-size: 14px; color: #9ca3af; font-weight: 500;">睡前思绪卸载</span>
+            <div class="badge">已存待办: <strong id="todo-count">0</strong></div>
+        </div>
+
+        <div id="chat-container">
+            <div class="msg msg-assistant">
+                睡前脑子里还在想事情吗？随便写下来，交给我，明天再说。
+            </div>
+        </div>
+
+        <div id="input-area">
+            <input type="text" id="thought-input" placeholder="例如：明天早上记得去开会..." onkeypress="handleKeyPress(event)">
+            <button id="send-btn" onclick="sendMessage()">发送</button>
+        </div>
+    </div>
+
+    <!-- 2. 晚安封存卡片视图 -->
+    <div id="sleep-view">
+        <div class="sleep-card">
+            <div style="font-size: 36px;">🌙</div>
+            <h2>今日思绪已封存</h2>
+            <p class="sub">已为你妥善记录以下事项，明早醒来再看：</p>
+
+            <div class="todo-list-box" id="final-todo-list">
+                <!-- 动态填充待办 -->
+            </div>
+
+            <div class="goodnight-text">请放下手机 · 安心入睡</div>
+        </div>
+    </div>
+
+    <script>
+        const sessionId = Math.random().toString(36).substring(2, 15);
+        let currentTodos = [];
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        function appendMessage(role, text) {
+            const container = document.getElementById('chat-container');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `msg ${role === 'user' ? 'msg-user' : 'msg-assistant'}`;
+            msgDiv.innerText = text;
+            container.appendChild(msgDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const inputEl = document.getElementById('thought-input');
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            appendMessage('user', text);
+            inputEl.value = '';
+
+            const btn = document.getElementById('send-btn');
+            btn.innerText = "...";
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: sessionId, text: text })
+                });
+                const data = await response.json();
+
+                // 更新前端保存的待办列表与右上角徽章计数
+                if (data.todos && Array.isArray(data.todos)) {
+                    currentTodos = data.todos;
+                    document.getElementById('todo-count').innerText = currentTodos.length;
+                }
+
+                // 核心判断：用户是否要睡觉了
+                if (data.is_sleep_intent) {
+                    // 1. 先把最后一句晚安打在聊天框里让用户看0.8秒
+                    appendMessage('assistant', data.reply);
+
+                    setTimeout(() => {
+                        // 2. 渲染待办事项
+                        const todoBox = document.getElementById('final-todo-list');
+                        if (currentTodos.length > 0) {
+                            todoBox.innerHTML = currentTodos.map((item, idx) => `
+                                <div class="todo-row">
+                                    <span class="todo-num">${idx + 1}.</span>
+                                    <span>${item}</span>
+                                </div>
+                            `).join('');
+                        } else {
+                            todoBox.innerHTML = `<div style="text-align: center; color: #9ca3af; font-size: 13px; padding: 10px 0;">✨ 今晚没有未完成的杂事，大脑已完全清空。</div>`;
+                        }
+
+                        // 3. 彻底切换视图：隐藏聊天，展示卡片
+                        document.getElementById('chat-view').style.display = 'none';
+                        document.getElementById('sleep-view').style.display = 'flex';
+                    }, 800);
+
+                } else {
+                    appendMessage('assistant', data.reply);
+                    btn.innerText = "发送";
+                    btn.disabled = false;
+                    inputEl.focus();
+                }
+
+            } catch (error) {
+                console.error(error);
+                appendMessage('assistant', "网络好像开小差了...");
+                btn.innerText = "发送";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
